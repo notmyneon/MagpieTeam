@@ -4,6 +4,7 @@ const {chromium}=require('playwright'),fs=require('fs');
  await page.goto('http://127.0.0.1:8765/#graphs');
  await page.waitForFunction(()=>document.querySelectorAll('#graphSvg [data-graph-point]').length>10,{timeout:90000});
  const player=await page.locator('#graphPosition').count()>0;
+ if(!player&&await page.locator('#graphSvg circle').count())throw Error('Team graph must use logos without circle markers');
  const initial=await page.locator('#graphSvg [data-graph-point]').count();
  if(!await page.locator('#graphsPanel').isVisible())throw Error('Graphs deep link not active');
  await page.selectOption('#graphX','hits');await page.selectOption('#graphY',player?'blocked':'pct');
