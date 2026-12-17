@@ -2,3 +2,7 @@
 
 /* This site uses team logos as markers, with no background circles. */
 #graphSvg [data-graph-point] circle{display:none}
+
+#graphsPanel [hidden]{display:none!important}
+.graph-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 16px;color:#aac2ca;font-size:14px}
+.graph-selection button{border:1px solid #36525b;background:#143c3b;color:#d6fff5;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px}

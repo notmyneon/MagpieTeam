@@ -18,6 +18,29 @@ const {chromium}=require('playwright'),fs=require('fs');
  await page.fill('#graphGP','1');
  if(player){await page.selectOption('#graphPosition','D');if(!await page.evaluate(()=>MagpieGraphs.sourceRows().every(r=>r.position==='D')))throw Error('Defence filter failed');await page.selectOption('#graphTeam',{index:1});if(await page.locator('#graphSvg [data-graph-point]').count()>=initial)throw Error('Team filter failed');await page.selectOption('#graphTeam','');await page.selectOption('#graphPosition','both');}
  else{await page.selectOption('#graphScope','playoffs');await page.selectOption('#graphSeason','2024');await page.waitForFunction(()=>document.querySelectorAll('#graphSvg [data-graph-point]').length>5);}
+ if(!player){
+  await page.selectOption('#graphScope','regular');
+  await page.selectOption('#graphMode','team');
+  await page.selectOption('#graphHistoryTeam','CGY');
+  const history=await page.evaluate(()=>MagpieGraphs.sourceRows().map(r=>[r.team,r.year]));
+  if(history.length<10||history.some(([team])=>team!=='CGY')||new Set(history.map(([,year])=>year)).size!==history.length)throw Error('Team history must contain distinct seasons for only Calgary');
+  if(await page.locator('[data-season-track]').count()!==1)throw Error('Team history line missing');
+  await page.uncheck('#graphConnect');if(await page.locator('[data-season-track]').count())throw Error('Season line toggle failed');
+  await page.check('#graphConnect');
+  await page.selectOption('#graphMode','custom');
+  for(const [year,team] of [['2023','CGY'],['2024','CGY'],['2024','EDM']]){
+   await page.selectOption('#graphSeason',year);
+   await page.selectOption('#graphHistoryTeam',team);
+   await page.click('#graphAdd');
+  }
+  if(await page.locator('#graphSvg [data-graph-point]').count()!==3||!await page.locator('#graphAdd').isDisabled())throw Error('Custom pairs missing or duplicated');
+  await page.getByRole('button',{name:'Remove Edmonton Oilers 2024–25',exact:true}).click();
+  if(await page.locator('#graphSvg [data-graph-point]').count()!==2)throw Error('Removing a custom pair failed');
+  await page.selectOption('#graphMode','season');
+  if(await page.locator('#graphSvg [data-graph-point]').count()<20)throw Error('Season mode regression');
+  await page.selectOption('#graphMode','custom');
+  if(await page.locator('#graphSvg [data-graph-point]').count()!==2)throw Error('Custom selections lost on mode change');
+ }
  // Simulate unavailable logos: export must still produce a real PNG with fallback points.
  await page.route('https://notmyneon.github.io/MagpiePlayer/assets/nhl/**',r=>r.abort());
  const download=page.waitForEvent('download',{timeout:30000});await page.click('#graphDownload');const dl=await download;await dl.saveAs('graphs-export.png');const png=fs.readFileSync('graphs-export.png');if(png.readUInt32BE(16)!==1800||png.length<15000)throw Error('Invalid graph PNG');
